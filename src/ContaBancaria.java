@@ -1,59 +1,76 @@
 public class ContaBancaria {
     private double saldo;
-    private double chequeEspecial;
-    private boolean isActive;
+    private double limiteChequeEspecial;
+    private double valorUsadoChequeEspecial;
+    private boolean ativa;
 
-    public ContaBancaria(double saldo) {
-        this.saldo = saldo;
-
-        if(saldo <= 500.00) {
-            setChequeEspecial(50);
+    public ContaBancaria(double depositoInicial) {
+        if(depositoInicial <= 500.00) {
+            this.limiteChequeEspecial = 50;
         } else {
-            setChequeEspecial(saldo * 0.5);
+            this.limiteChequeEspecial = depositoInicial * 0.5;
         }
-        this.isActive = true;
+        this.saldo = depositoInicial;
+        this.valorUsadoChequeEspecial = 0.0;
+        this.ativa = true;
     }
 
     public double getSaldo() {
         return saldo;
     }
 
-    public void setSaldo(double saldo) {
-        this.saldo = saldo;
-    }
-
     public double getChequeEspecial() {
-        return chequeEspecial;
-    }
-
-    public void setChequeEspecial(double chequeEspecial) {
-        this.chequeEspecial = chequeEspecial;
+        return limiteChequeEspecial - valorUsadoChequeEspecial;
     }
 
     public boolean isActive() {
-        return isActive;
+        return ativa;
     }
 
-    public void setActive(boolean active) {
-        isActive = active;
+    public boolean estaUsandoChequeEspecial() {
+        return valorUsadoChequeEspecial > 0;
     }
 
-    public double consultarSaldo(){
+    public double consultarSaldoDisponivel(){
         System.out.printf("O seu saldo é de: %.2f.\nLimite de cheque especial de: %.2f.\n", getSaldo(), getChequeEspecial());
-        return this.getSaldo();
+        return this.getSaldo() + this.getChequeEspecial();
     }
 
-    public void deposit(double valor){
-        if(valor > 0) setSaldo(this.saldo += valor);
+    public void deposit(double valor) throws Exception {
+        if(valor <= 0) throw new Exception("Saldo em conta menor que o valor para depósito");
+
+        if(estaUsandoChequeEspecial()) {
+            double taxa = valorUsadoChequeEspecial * 0.2;
+            double valorTotalDevido = valorUsadoChequeEspecial + taxa;
+
+            if(valor >= valorTotalDevido) {
+                valor -= valorTotalDevido;
+                valorUsadoChequeEspecial = 0;
+            } else {
+                valorUsadoChequeEspecial -= (valor / 1.2);
+                valor = 0;
+            }
+        }
+
+        saldo += valor;
 
     }
 
     public void withdraw(double valor) throws Exception {
-        if(this.getSaldo() >= valor) setSaldo(this.saldo -= valor);
-                else throw new Exception("Saldo em conta menor que o valor para depósito");
+        if(valor <= 0) throw new Exception("Saldo em conta menor que o valor para depósito");
+
+        if(valor <= saldo) this.saldo -= valor;
+        else if(valor <= saldo + getChequeEspecial()) {
+            double restante = valor - saldo;
+            saldo = 0;
+            valorUsadoChequeEspecial -= restante;
+        } else {
+            throw new Exception("Saldo insuficiente (mesmo com cheque especial)");
+        }
     }
 
-    public void payBills(double billsValue){
-        if(this.getSaldo() >= billsValue) this.setSaldo(saldo -= billsValue);
+    public void payBills(double billsValue) throws Exception {
+        this.withdraw(billsValue);
+        System.out.println("Conta paga no valor de: ");
     }
 }

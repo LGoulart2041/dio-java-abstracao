@@ -6,6 +6,6 @@ public class Main {
         ContaBancaria novaConta = new ContaBancaria(501);
 
         System.out.println(novaConta.getChequeEspecial());
-        novaConta.consultarSaldo();
+        novaConta.consultarSaldoDisponivel();
     }
 }
